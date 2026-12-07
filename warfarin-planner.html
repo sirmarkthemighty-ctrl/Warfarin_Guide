@@ -703,7 +703,21 @@ sup.fr{font-size:9.5px;color:var(--ink-3);margin-left:1px}
 .fd-refs ol{margin:4px 0 0;padding-left:20px}
 .fd-refs li{margin:2px 0}
 .pgrefs{max-width:1500px;margin:0 auto;padding:4px 20px 28px;font-size:11.5px;color:var(--ink-3);line-height:1.5}
-.pgrefs b{color:var(--ink-2)}
+.pgrefs summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:12px 16px;border:1px solid var(--rule);border-radius:12px;background:var(--surface);font:800 13.5px/1.3 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.pgrefs summary::-webkit-details-marker{display:none}
+.pgrefs summary span{margin-right:auto;margin-left:-6px;color:var(--ink-3)}
+.pgrefs summary em{font-style:normal;transition:transform .28s var(--spring)}
+.pgrefs details[open] summary em{transform:rotate(180deg)}
+.pgrefs details[open] .pr-body{animation:rise .3s var(--ease)}
+.pgrefs h3{margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--rule);font:800 11px/1.4 var(--sans);letter-spacing:.07em;text-transform:uppercase}
+.pgrefs ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.pgrefs li{display:flex;gap:12px;font-size:12px;line-height:1.6;color:var(--ink-2)}
+.pgrefs li i{flex:none;width:22px;text-align:right;font-style:normal;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.pgrefs li>span{min-width:0}
+.pgrefs a{color:var(--acc);overflow-wrap:anywhere}
+.pgrefs small{display:block;margin-top:2px;font-size:11px;color:var(--ink-3)}
+.pgrefs small b{color:inherit}
+.pgrefs p{margin:16px 0 0}
 @media (max-width:900px){.pgrefs{padding:4px 16px 90px}}
 body[data-mode="simple"] .pgrefs{max-width:1100px;padding-bottom:28px}
 .sm-food{display:none}
@@ -736,7 +750,7 @@ body[data-mode="simple"] .pgrefs{max-width:1100px;padding-bottom:28px}
 <div class="top">
   <div class="tp-id">
     <h1>Warfarin Planner</h1>
-    <div class="sub">INR-guided dose adjustment with a ready-to-dispense weekly schedule · drug-interaction auto-adjust · when to stop / vitamin K / FFP / PCC · OPD &amp; IPD</div>
+    <div class="sub">INR-guided dosing · interactions · reversal</div>
     <div class="by"><span class="by-a" id="byA">Made by Warodom Phaenthong, M.D.</span><button type="button" class="by-w" id="disBtn">Decision support only: read the disclaimer</button></div>
   </div>
   <div class="tp-pills">
@@ -1544,7 +1558,7 @@ function maintPlan(inr,tg,ctx){
     case 'h3':
       P.pct=ctx.transient?-10:-15;P.rng='↓ 10–20%, hold 1–2 doses';
       P.warf={st:'hold',v:'Hold 1–2 doses',s:'Until INR back in range, then resume reduced'};P.hold=2;
-      P.vitK=hiBleed?{st:'cons',v:'Consider 1–2.5 mg PO',s:'High bleeding risk present. Routine vitamin K not advised for INR 4.5–10 without bleeding (CHEST 2012 2B; ASH 2018)'}:{st:'no',v:'Not routinely',s:'INR 4.5–10 without bleeding: hold only — vitamin K does not reduce bleeding (CHEST 2012 2B; ASH 2018)'};
+      P.vitK=hiBleed?{st:'give',v:'1–2.5 mg PO',s:'Thai HA 2010 (p. 20–21): bleeding risk present, vitamin K₁ 1–2.5 mg orally. CHEST 2012 and ASH 2018 do not advise routine vitamin K here'}:{st:'give',v:'1 mg PO',s:'Thai HA 2010 Table 3: omit 1–2 doses, vitamin K₁ 1 mg orally (its text mentions vitamin K only with bleeding risk). CHEST 2012 and ASH 2018 do not advise routine vitamin K here'};
       break;
     case 'crit':
       P.pct=-20;P.rng='↓ 15–20% when resumed';
@@ -1561,6 +1575,56 @@ function maintPlan(inr,tg,ctx){
   return P;
 }
 /* INR trajectory: UW Health inpatient rule + restart-after-interruption context. Each line carries its source. */
+/* Page references, grouped like the bronchodilator guide. r = [key, citation, doi or url, used-for EN, used-for TH].
+   Food and vitamin K entries are added from FOOD_REFS, so each citation is written once. */
+const PREF=[
+ ['Thai guideline','แนวทางไทย',[
+  ['thai','Heart Association of Thailand under the Royal Patronage of H.M. the King. แนวทางการรักษาผู้ป่วยด้วยยาต้านการแข็งตัวของเลือดชนิดรับประทาน (Guideline for treatment with oral anticoagulants), 2010.','','Weekly dose adjustment table, high INR and bleeding steps, drug lists and products to avoid.','ตารางปรับขนาดยารายสัปดาห์ การจัดการ INR สูงและเลือดออก รายการยาและผลิตภัณฑ์ที่ควรเลี่ยง']]],
+ ['Anticoagulation management and INR control','การดูแลการใช้ยาต้านการแข็งตัวของเลือดและการควบคุม INR',[
+  ['holbrook','Holbrook A, et al. Evidence-based management of anticoagulant therapy. ACCP 9th ed. Chest 2012;141(2 Suppl):e152S–e184S.','10.1378/chest.11-2295','High INR without bleeding and vitamin K (quick reference).','INR สูงโดยไม่มีเลือดออก และการให้วิตามิน K (ตารางสรุป)'],
+  ['witt','Witt DM, et al. ASH 2018 guidelines for management of venous thromboembolism: optimal management of anticoagulation therapy. Blood Adv 2018;2:3257–91.','10.1182/bloodadvances.2018024893','The differing view on INR 5–8.9 without bleeding (no routine vitamin K); the app follows the Thai guideline.','ความเห็นที่ต่างเรื่อง INR 5–8.9 ไม่มีเลือดออก (ไม่ให้วิตามิน K เป็นประจำ) แอปนี้ใช้แนวทางไทย'],
+  ['joglar','Joglar JA, et al. 2023 ACC/AHA/ACCP/HRS guideline for the diagnosis and management of atrial fibrillation. Circulation 2024;149:e1–e156.','10.1161/CIR.0000000000001193','4-factor PCC with IV vitamin K, rather than plasma, in life-threatening bleeding.','การใช้ 4F-PCC ร่วมกับวิตามิน K ทางหลอดเลือดดำแทนพลาสมา เมื่อเลือดออกอันตรายถึงชีวิต'],
+  ['kearon','Kearon C, et al. Antithrombotic therapy for VTE disease. ACCP 9th ed. Chest 2012;141(2 Suppl):e419S–e496S.','10.1378/chest.11-2301','Overlap with parenteral anticoagulant when starting warfarin for VTE.','การให้ยาฉีดต้านการแข็งตัวควบคู่ตอนเริ่มวาร์ฟารินในผู้ป่วย VTE'],
+  ['esc','Van Gelder IC, et al. 2024 ESC guidelines for the management of atrial fibrillation. Eur Heart J 2024;45:3314–414.','10.1093/eurheartj/ehae176','Time in therapeutic range (TTR) aim.','เป้าหมายเวลาที่ INR อยู่ในช่วง (TTR)'],
+  ['nice','National Institute for Health and Care Excellence. Atrial fibrillation: diagnosis and management (NG196).','https://www.nice.org.uk/guidance/ng196','Poor INR control flags.','สัญญาณการควบคุม INR ไม่ดี'],
+  ['rosendaal','Rosendaal FR, et al. A method to determine the optimal intensity of oral anticoagulant therapy. Thromb Haemost 1993;69:236–9.','https://pubmed.ncbi.nlm.nih.gov/8470047/','TTR calculation.','วิธีคำนวณ TTR']]],
+ ['Bleeding and reversal','เลือดออกและการแก้ฤทธิ์ยา',[
+  ['tomaselli','Tomaselli GF, et al. 2020 ACC Expert Consensus Decision Pathway on management of bleeding in patients on oral anticoagulants. J Am Coll Cardiol 2020;76:594–622.','10.1016/j.jacc.2020.04.053','Non-major and major bleeding, PCC and FFP.','เลือดออกไม่รุนแรงและรุนแรง การใช้ PCC และ FFP'],
+  ['greenberg','Greenberg SM, et al. 2022 AHA/ASA guideline for the management of spontaneous intracerebral hemorrhage. Stroke 2022;53:e282–e361.','10.1161/STR.0000000000000407','Reversal in intracranial haemorrhage.','การแก้ฤทธิ์ยาเมื่อเลือดออกในสมอง'],
+  ['frontera','Frontera JA, et al. Guideline for reversal of antithrombotics in intracranial hemorrhage (NCS/SCCM). Neurocrit Care 2016;24:6–46.','10.1007/s12028-015-0222-x','Reversal in intracranial haemorrhage.','การแก้ฤทธิ์ยาเมื่อเลือดออกในสมอง'],
+  ['kcentra','Kcentra (4-factor prothrombin complex concentrate), US prescribing information (CSL Behring, 2023).','https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=eee1afb8-324c-42e4-8bf0-f0c9da5e6d42','PCC dose by INR and body weight.','ขนาด PCC ตาม INR และน้ำหนักตัว']]],
+ ['Procedures and restarting warfarin','หัตถการและการเริ่มยาใหม่',[
+  ['douketis','Douketis JD, et al. Perioperative management of antithrombotic therapy: an ACCP clinical practice guideline. Chest 2022;162:e207–e243.','10.1016/j.chest.2022.07.025','Stopping and restarting around elective procedures.','การหยุดและเริ่มยาใหม่ในหัตถการแบบนัดล่วงหน้า'],
+  ['doherty','Doherty JU, et al. 2017 ACC Expert Consensus Decision Pathway for periprocedural management of anticoagulation in nonvalvular atrial fibrillation. J Am Coll Cardiol 2017;69:871–98.','10.1016/j.jacc.2016.11.024','Urgent and emergency procedures.','หัตถการเร่งด่วนและฉุกเฉิน'],
+  ['crowther','Crowther MA, Harrison L, Hirsh J. Warfarin: less may be better. Ann Intern Med 1997;127:332–3 (5-mg algorithm). Tested in Crowther MA, et al. Arch Intern Med 1999;159:46–8. Daily doses checked against the table published by UW Medicine Anticoagulation Services.',[['1999 trial','10.1001/archinte.159.1.46'],['UW Medicine table','https://sites.uw.edu/anticoag/drugs/warfarin/']],'5-mg starting doses day by day.','ขนาดยาเริ่มต้น 5 มก. รายวัน'],
+  ['uw','UW Health (Wisconsin). Warfarin management, adult inpatient consensus care guideline, 2021. Not re-verified: the document is no longer online.','','Inpatient rules for a fast INR rise.','เกณฑ์ผู้ป่วยในเมื่อ INR ขึ้นเร็ว'],
+  ['metersky','Metersky ML, et al. Predictors of warfarin-associated adverse events in hospitalized patients. J Hosp Med 2016;11:276–82. Retrospective cohort; abstract checked.','10.1002/jhm.2528','A 1-day INR rise of 0.9 or more predicted a later INR of 6 or higher (positive likelihood ratio 4.2). It did not test any dose action.','INR ขึ้น 0.9 ขึ้นไปใน 1 วัน ทำนาย INR 6 ขึ้นไปในภายหลัง (positive likelihood ratio 4.2) ไม่ได้ทดสอบการปรับยา'],
+  ['olson','Olson LM, et al. Warfarin-induced rapid rise in INR post-cardiac surgery is not associated with increased bleeding risk. Ann Pharmacother 2019. Retrospective, one centre; abstract checked.','10.1177/1060028019858677','After cardiac surgery, an INR rise of 1.0 or more in 24 hours was not associated with more bleeding (2,342 patients).','หลังผ่าตัดหัวใจ INR ขึ้น 1.0 ขึ้นไปใน 24 ชม. ไม่สัมพันธ์กับเลือดออกที่เพิ่มขึ้น (ผู้ป่วย 2,342 คน)'],
+  ['sch08','Schulman S, et al. Clinical factors influencing the sensitivity to warfarin when restarted after surgery. J Intern Med 2008;263:412–9.','10.1111/j.1365-2796.2007.01913.x','Warfarin sensitivity after surgery.','ความไวต่อวาร์ฟารินหลังผ่าตัด'],
+  ['sch14','Schulman S, et al. Loading dose vs. maintenance dose of warfarin for reinitiation after invasive procedures: a randomized trial. J Thromb Haemost 2014;12:1254–9.','10.1111/jth.12613','Expected INR after restarting on the usual dose.','INR ที่คาดได้หลังเริ่มยาด้วยขนาดเดิม']]],
+ ['Heart valves','ลิ้นหัวใจ',[
+  ['otto','Otto CM, et al. 2020 ACC/AHA guideline for the management of patients with valvular heart disease. Circulation 2021;143:e72–e227.','10.1161/CIR.0000000000000923','Target INR with prosthetic valves.','เป้าหมาย INR ในผู้ใส่ลิ้นหัวใจเทียม']]]];
+/* [FOOD_REFS index, used-for EN, used-for TH, extra links]; index 6 is the Thai guideline above */
+const DMED=id=>'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid='+id;
+const PMED=id=>'https://pubmed.ncbi.nlm.nih.gov/'+id+'/';
+const LABELS=[['amiodarone','02f4a736-63ed-4ad4-a1f1-b21a71e928bd'],['dronedarone','3bd4006a-8bad-4909-ac6d-b6d84390155c'],['tinidazole','32167dd7-5d37-457b-9b00-cd735de6b060'],['levothyroxine','008de8fd-150f-4022-8ccb-c8bfa94875c7'],['methimazole','05a8fed7-f805-4c59-8840-630174b6d130'],['propylthiouracil','804fa92a-a5ba-4be0-aa44-a40a2e89fde6'],['lovastatin','027bd594-6a0a-4e6d-bd3c-4f33fdb4166a'],['rosuvastatin','0ad5b7de-e97d-4989-91e4-edae73543896'],['gemfibrozil','0b50849a-66b6-4e8f-9f45-5425a875d366'],['fenofibrate','00c2f942-e839-46fc-948a-f8e2fa79ccd1']];
+const PREF_FOOD=[
+ ['Drug interactions','ปฏิกิริยาระหว่างยา',[
+  [3,'Evidence levels for drug and food interactions.','ระดับหลักฐานของปฏิกิริยากับยาและอาหาร'],
+  [7,'Drug lists, CYP mechanisms, bleeding risk and diet advice.','รายการยา กลไก CYP ความเสี่ยงเลือดออก และคำแนะนำอาหาร',[DMED('0cbce382-9c88-4f58-ae0f-532a841e8f95')]],
+  [12,'Warfarin interaction sections of single drugs.','ข้อมูลปฏิกิริยากับวาร์ฟารินในฉลากยาแต่ละชนิด',LABELS.map(([n,id])=>[n,DMED(id)])]]],
+ ['Foods, supplements and vitamin K','อาหาร อาหารเสริม และวิตามิน K',[
+  [0,'Vitamin K per 100 g of food.','ปริมาณวิตามิน K ต่ออาหาร 100 กรัม',['https://fdc.nal.usda.gov/']],
+  [1,'Vitamin K in Thai vegetables.','วิตามิน K ในผักไทย'],
+  [2,'High and low vitamin K bands.','เกณฑ์วิตามิน K สูงและต่ำ',['10.1016/j.jfca.2004.07.004']],
+  [4,'Cranberry.','แครนเบอร์รี',['https://he01.tci-thaijo.org/index.php/TJPP/article/view/249934']],
+  [5,'Diet advice for patients.','คำแนะนำอาหารสำหรับผู้ป่วย',['https://medlineplus.gov/ency/patientinstructions/000292.htm']],
+  [8,'Green tea.','ชาเขียว',[['Al-Aieshy 2008',PMED(18619012)]]],
+  [9,'Coenzyme Q10.','โคเอนไซม์คิวเทน',[['Engelsen 2002',PMED(12083489)]]],
+  [10,'Chlorella.','คลอเรลลา',[PMED(8777808)]],
+  [11,'High-dose steroids.','สเตียรอยด์ขนาดสูง']]]];
+const PREF_KEYS=PREF.flatMap(g=>g[2].map(r=>r[0]));
+const refNo=(...k)=>'<sup class="r">'+k.map(x=>PREF_KEYS.indexOf(x)+1).join(',')+'</sup>';
 const SRC=(...n)=>n.map(x=>`<span class="srcl">${x}</span>`).join('');
 function trendAdjust(P,c,tg,b,cw){
   const R={notes:[],flags:[],next:null,nextS:''};
@@ -1577,17 +1641,17 @@ function trendAdjust(P,c,tg,b,cw){
     const span=gap===1?'in 1 day':`over ${gap} days (≈ +${fmt(rate)}/day)`;
     const extrap=gap>1?' The rule is applied to consecutive inpatient INRs; with INRs '+gap+' days apart the average daily rise is used — the rise may have been uneven.':'';
     if(rate>=1){
-      R.flags.push(`INR ${fmt(c.inrPrev)} → ${fmt(c.inr)} (+${fmt(delta)}) ${span}: rise ≥ 1 → consider holding one dose.${extrap} ${SRC('UW Health 2021')}`);
+      R.flags.push(`INR ${fmt(c.inrPrev)} → ${fmt(c.inr)} (+${fmt(delta)}) ${span}: rise ≥ 1 → consider holding one dose.${extrap} A fast rise is a studied warning sign (≥ 0.9/day predicted INR ≥ 6), but after cardiac surgery it was not linked to more bleeding; holding a dose is hospital practice, not tested. ${SRC('Metersky 2016','Olson 2019','UW Health 2021')}`);
       if(!['h3','crit'].includes(b)){P.hold=Math.max(P.hold||0,1);P.pct=Math.min(P.pct,below?0:-10);P.warf={st:'hold',v:'Hold 1 dose',s:'INR rose ≥ 1/day (UW Health 2021) — then resume '+(below?'at the same dose':'about 10% lower (Thai HA 5–20% step)')};dropBoost();}
       R.next=ipd?'Daily':'1–2 days';R.nextS='Rapid INR rise';
     } else if(rate>0.5){
-      R.flags.push(`INR ${fmt(c.inrPrev)} → ${fmt(c.inr)} (+${fmt(delta)}) ${span}: rise > 0.5 → consider decreasing the dose.${extrap} ${SRC('UW Health 2021')}`);
+      R.flags.push(`INR ${fmt(c.inrPrev)} → ${fmt(c.inr)} (+${fmt(delta)}) ${span}: rise > 0.5 → consider decreasing the dose.${extrap} Hospital practice; no study found for this cut-off. ${SRC('UW Health 2021')}`);
       if(below){if(P.pct>0)P.pct=0;P.hold=0;P.warf={st:'no',v:'Do not increase',s:'Below range but rising > 0.5/day — keep the dose (or reduce slightly); it will reach range on its own (UW Health 2021)'};dropBoost();}
       else if(!['h2','h3','crit'].includes(b)){P.pct=Math.min(P.pct,-10);P.hold=P.hold||0;P.warf={st:'no',v:'Reduce ~10%',s:'Rising > 0.5/day (UW Health 2021); change within the 5–20% weekly step (Thai HA 2010)'};}
       R.next=ipd?'Daily':'2–3 days';R.nextS='Rising INR';
     }
   } else if(delta!=null&&delta>=0.5&&gap==null){
-    R.notes.push(`INR +${fmt(delta)} since the previous value — enter <b>days between INRs</b> (04) to apply the inpatient rule: rise > 0.5/day → reduce, ≥ 1/day → hold one dose. ${SRC('UW Health 2021')}`);
+    R.notes.push(`INR +${fmt(delta)} since the previous value — enter <b>days between INRs</b> (04) to apply the inpatient rule: rise > 0.5/day → reduce, ≥ 1/day → hold one dose. Only the fast-rise warning has study support (≥ 0.9/day); the actions are hospital practice. ${SRC('Metersky 2016','UW Health 2021')}`);
   }
 
   // 2. Restart after interruption
@@ -1600,7 +1664,7 @@ function trendAdjust(P,c,tg,b,cw){
       if(!uwActed&&delta!=null&&delta>=0.5){
         R.flags.push(`Early rise ${fmt(c.inrPrev)} → ${fmt(c.inr)} (+${fmt(delta)}) on only ${perDay}. Restarted on the usual maintenance dose, only ~13% reach INR ≥ 2 by day 5 — a faster response marks a sensitive patient. ${SRC('Schulman 2014 RCT')}`);
         if(below||b==='in'){P.pct=Math.min(P.pct,0);if(P.pct===0){P.hold=0;P.warf={st:'no',v:'Continue — do not increase',s:'Keep the same daily dose; the INR will keep rising toward steady state'};}dropBoost();}
-        R.notes.push(`Initiation nomograms cut the dose when range is reached early (day-3 INR 2.0–3.0 → 0–2.5 mg after a 5-mg start). ${SRC('Crowther 1999')}`);
+        R.notes.push(`Initiation nomograms cut the dose when range is reached early (day-3 INR 2.0–3.0 → 0–2.5 mg after a 5-mg start). ${SRC('Crowther 1997')}`);
         R.notes.push(`Adjusting the dose too fast (up or down) is listed as a common warfarin error. ${SRC('Thai HA 2010 p.23')}`);
         if(!R.next){R.next=ipd?'Daily':'2–3 days';R.nextS='INR still rising early after restart';}
       } else if(!uwActed&&below&&d!=null&&d<5){
@@ -1634,7 +1698,7 @@ function drugAdjust(inrPct,b){
   return {nw,active,stopped,dp,total,how};
 }
 
-/* ---------- initiation (Crowther 1999 5-mg nomogram) ---------- */
+/* ---------- initiation (Crowther 5-mg algorithm, Ann Intern Med 1997; used in the 1999 trial) ---------- */
 const NOMO={2:[[1.5,'< 1.5',5,5],[2.0,'1.5–1.9',2.5,2.5],[2.6,'2.0–2.5',1,2.5],[99,'> 2.5',0,0]],
  3:[[1.5,'< 1.5',5,10],[2.0,'1.5–1.9',2.5,5],[3.1,'2.0–3.0',0,2.5],[99,'> 3.0',0,0]],
  4:[[1.5,'< 1.5',10,10],[2.0,'1.5–1.9',5,7.5],[3.1,'2.0–3.0',0,5],[99,'> 3.0',0,0]],
@@ -1763,14 +1827,14 @@ function render(){
     h+=`<h4>Starting rules</h4><ul class="it">`;
     h+=li('dot',`Start ${sd.d} mg/day (${sd.why}). Thai HA: 3–5 mg/day; ≤ 3 mg if elderly, low weight, liver disease, HF, malnourished, interacting drugs. CHEST 2012: 10 mg ×2 days acceptable only for healthy outpatients with VTE (not typical in Thai/Asian patients).`);
     const ind=$('ind').value;
-    if(ind==='vte') h+=li('I','Overlap with parenteral anticoagulant (LMWH / UFH / fondaparinux) for ≥ 5 days AND until INR ≥ 2.0 for ≥ 24 h','CHEST 2012 · ASH 2018');
+    if(ind==='vte') h+=li('I','Overlap with parenteral anticoagulant (LMWH / UFH / fondaparinux) for ≥ 5 days AND until INR ≥ 2.0 for ≥ 24 h','CHEST 2012 VTE');
     else if(isValve()) h+=li('I','Mechanical valve: UFH/LMWH until INR in target range (early post-op or interruption) — ACC/AHA 2020 VHD','');
     else if(ind==='af'||ind==='ms') h+=li('dot','AF: no parenteral bridge needed when starting warfarin (unless recent stroke/LA thrombus — individualise).');
     h+=li('dot','The INR of days 1–3 reflects factor VII fall, not full anticoagulation — avoid escalating aggressively; a rise ≥ 2 by day 3 predicts a low maintenance dose (≤ 3 mg/day).');
     if(c.inr!=null&&day<=3&&r1(c.inr)>=2) h+=li('flag','INR already ≥ 2 by day '+day+' — highly sensitive patient; expect maintenance ≈ 1.5–3 mg/day.');
     h+=li('dot',c.setting==='ipd'?'IPD: INR daily; discharge when stable plan in place, INR within 3–5 days of discharge.':'OPD: INR on day 3–5, then every 3–7 days until 2 consecutive INRs in range, then every 1–4 weeks.');
     h+='</ul>';
-    body=sec('r','I','Initiation','Crowther 5-mg nomogram (Arch Intern Med 1999) · Thai HA · CHEST 2012',h)+body;
+    body=sec('r','I','Initiation','Crowther 5-mg nomogram (Ann Intern Med 1997) · Thai HA · CHEST 2012',h)+body;
     note.push(`Initiation day ${day}: start ${sd.d} mg; tonight ${dose==null?'—':fmt(dose)+' mg'}.`);
   }
 
@@ -1786,7 +1850,7 @@ function render(){
     else if(!major){
       const supra=inr!=null&&r1(inr)>tg.hi;
       acts.warf={st:'hold',v:'Hold 1–2 doses',s:supra?'Resume at a reduced dose once INR in range and bleeding settled':'Resume when bleeding controlled'};
-      acts.vitK=inr!=null&&r1(inr)>=4.5?{st:'give',v:'1–2.5 mg PO',s:'Non-major bleed with INR ≥ 4.5 (IV 0.5–1 mg slow if cannot take PO)'}:{st:'no',v:'Not needed',s:'INR < 4.5 — local measures, hold dose'};
+      acts.vitK=inr!=null&&r1(inr)>=4.5?{st:'cons',v:'Consider 1–2.5 mg PO',s:'Clinical judgement, not from a listed guideline: ACC 2020 does not support routine reversal of non-major bleeding, and the Thai table covers high INR without bleeding only. IV 0.5–1 mg slow if cannot take PO.'}:{st:'no',v:'Not needed',s:'INR < 4.5 — local measures, hold dose'};
       acts.pcc={st:'no',v:'No',s:'Reversal agents are not used for non-major bleeding (ACC 2020)'};
       acts.ffp={st:'no',v:'No',s:'Not for non-major bleeding'};
       h+=`<div class="verdict">Non-major bleed${up} — local haemostasis, hold warfarin, look for the source.</div><ul class="it">`;
@@ -1822,12 +1886,12 @@ function render(){
       h+=li('I','Stop warfarin; resuscitate (2 large-bore IV, crossmatch, PRC to Hb ≥ 7 g/dL — ≥ 8 if ACS); identify & control source (endoscopy / IR / surgery).','ACC 2020 ECDP');
       h+=li('I',`Vitamin K ${ich?'10':'5–10'} mg IV slowly${isValve()?' — still give in life-threatening bleed; for non-life-threatening use the lower dose to ease re-anticoagulation':''}.`,ich?'AHA/ASA 2022 ICH (COR 1)':'ACC 2020 · CHEST 2012');
       if(inr!=null&&r1(inr)>=thr) h+=li('I',`4F-PCC preferred over FFP${ich&&r1(inr)>=2?' (AHA/ASA 2022 COR 1 for INR ≥ 2)':''}. Dose: ${pd&&r1(inr)>=2?`<b>${pd.iu} IU</b> (${pd.iuKg} IU/kg, INR ${r1(inr)<4?'2–3.9':r1(inr)<=6?'4–6':'> 6'})`:'—'} or fixed <b>${ich?1500:1000} IU</b>.`,'Label: INR 2–3.9 → 25 IU/kg (max 2500) · 4–6 → 35 (max 3500) · > 6 → 50 (max 5000); weight capped at 100 kg');
-      h+=li('dot',`Recheck INR 15–60 min after PCC, then at 6–8 h and 24 h. Target INR ${ich?'< 1.3–1.4 (NCS/SCCM 2016)':'< 1.5'}. Repeat-dosing PCC is generally not recommended.`);
+      h+=li('dot',`Recheck INR 15–60 min after PCC, then at 6–8 h and 24 h. Target INR ${ich?'< 1.4 (NCS/SCCM 2016)':'< 1.5'}. Repeat-dosing PCC is generally not recommended.`);
       h+=li('dot','Thrombotic risk after PCC ≈ 1–2% — plan early thromboprophylaxis / re-anticoagulation once haemostasis secure.');
       if(ich) h+=li('dot','ICH bundle: SBP 130–150 mmHg target, neurosurgical review, avoid platelet transfusion unless surgery/thrombocytopenia.');
       h+=`</ul><h4>When to restart</h4><ul class="it">`;
-      if(ich) h+=li('IIb','After ICH: commonly 4–8 weeks (AF), individualised; mechanical valve earlier (≈ 1–2 weeks) with specialist input. Consider LAA occlusion if long-term OAC not resumable.','AHA/ASA 2022 · ACC 2020');
-      else h+=li('IIa','After GI or other major bleed: restart once haemostasis secured, typically 7–14 days (earlier — ~3–7 days — for mechanical valve / very high TE risk).','ACC 2020 ECDP');
+      if(ich) h+=li('IIb','After ICH with AF: restarting about 7–8 weeks later may be considered, individualised (ACC 2020: wait at least 4 weeks if thrombotic risk is not high). Left atrial appendage closure may be considered if anticoagulation cannot be resumed.','AHA/ASA 2022 ICH · ACC 2020')+li('IIa','After ICH with a mechanical valve or LVAD: early resumption is reasonable (no set day) — decide with specialists.','AHA/ASA 2022 ICH');
+      else h+=li('IIa','After GI or other major bleed: reasonable to restart once haemostasis is achieved. The best day has not been established; in one AF study, restarting warfarin more than 7 days after a GI bleed had good outcomes.','ACC 2020 ECDP');
       h+=li('dot','Restart at the previous maintenance dose (or 10–20% less if INR was supratherapeutic); stop antiplatelet unless clearly indicated; add PPI after GI bleed.');
       h+='</ul>';
       tiles.push(tile('Severity',ich?'ICH / life-threat':'Major',up?'criterion ticked':'ACC 2020 ECDP','bad'));
@@ -1934,14 +1998,14 @@ function render(){
   /* ===== quick reference ===== */
   let q=`<div class="tblwrap"><table class="dose"><thead><tr><th>Situation</th><th>Warfarin</th><th>Vitamin K</th><th>PCC / FFP</th></tr></thead><tbody>
   <tr><td>INR above range, &lt; 5, no bleed</td><td>Hold 0–1 dose, ↓ 5–10%</td><td>No</td><td>No</td></tr>
-  <tr><td>INR 5–8.9, no bleed</td><td>Hold 1–2 doses, ↓ 10–20%</td><td>Not routine <sup class="r">1,2</sup>; 1–2.5 mg PO if high bleed risk</td><td>No</td></tr>
-  <tr><td>INR ≥ 9, no bleed</td><td>Hold</td><td><b>2.5–5 mg PO</b> <sup class="r">9,1</sup></td><td>No</td></tr>
-  <tr><td>Non-major bleed</td><td>Hold 1–2 doses</td><td>1–2.5 mg PO if INR ≥ 4.5</td><td>No <sup class="r">3</sup></td></tr>
-  <tr><td>Major bleed</td><td><b>Stop</b></td><td><b>5–10 mg IV</b> slow</td><td><b>4F-PCC</b> by INR or 1000 IU fixed; FFP 10–15 mL/kg only if no PCC <sup class="r">3</sup></td></tr>
-  <tr><td>ICH</td><td><b>Stop</b></td><td><b>10 mg IV</b></td><td><b>4F-PCC</b> if INR ≥ 2 (COR 1), consider if 1.3–1.9; fixed 1500 IU <sup class="r">4,3</sup></td></tr>
-  <tr><td>Elective surgery</td><td>Stop 5 days before, resume 12–24 h after</td><td>1–2 mg PO if INR &gt; 1.5 on D−1</td><td>No <sup class="r">5</sup></td></tr>
-  <tr><td>Urgent surgery 24–48 h</td><td>Hold</td><td>1–2.5 mg IV / 2.5–5 mg PO</td><td>Only if still high <sup class="r">6</sup></td></tr>
-  <tr><td>Emergency surgery &lt; 6–12 h</td><td>Stop</td><td>5–10 mg IV</td><td>4F-PCC (FFP if unavailable) <sup class="r">6,3</sup></td></tr>
+  <tr><td>INR 5–8.9, no bleed</td><td>Hold 1–2 doses, ↓ 10–20%</td><td>1 mg PO; 1–2.5 mg PO if high bleed risk ${refNo('thai')} (CHEST / ASH: not routine ${refNo('holbrook','witt')})</td><td>No</td></tr>
+  <tr><td>INR ≥ 9, no bleed</td><td>Hold</td><td><b>2.5–5 mg PO</b> ${refNo('thai','holbrook')}</td><td>No</td></tr>
+  <tr><td>Non-major bleed</td><td>Hold 1–2 doses</td><td>Not routine; 1–2.5 mg PO if INR ≥ 4.5 is clinical judgement (no listed source)</td><td>No ${refNo('tomaselli')}</td></tr>
+  <tr><td>Major bleed</td><td><b>Stop</b></td><td><b>5–10 mg IV</b> slow</td><td><b>4F-PCC</b> by INR or 1000 IU fixed; FFP 10–15 mL/kg only if no PCC ${refNo('tomaselli','joglar')}</td></tr>
+  <tr><td>ICH</td><td><b>Stop</b></td><td><b>10 mg IV</b></td><td><b>4F-PCC</b> if INR ≥ 2 (COR 1), consider if 1.3–1.9; fixed 1500 IU ${refNo('greenberg','frontera','tomaselli')}</td></tr>
+  <tr><td>Elective surgery</td><td>Stop 5 days before, resume 12–24 h after</td><td>1–2 mg PO if INR &gt; 1.5 on D−1</td><td>No ${refNo('douketis')}</td></tr>
+  <tr><td>Urgent surgery 24–48 h</td><td>Hold</td><td>1–2.5 mg IV / 2.5–5 mg PO</td><td>Only if still high ${refNo('doherty')}</td></tr>
+  <tr><td>Emergency surgery &lt; 6–12 h</td><td>Stop</td><td>5–10 mg IV</td><td>4F-PCC (FFP if unavailable) ${refNo('doherty','tomaselli')}</td></tr>
   </tbody></table></div>
   <div class="hint">4F-PCC label dose: INR 2–3.9 → 25 IU/kg (max 2500) · 4–6 → 35 IU/kg (max 3500) · &gt; 6 → 50 IU/kg (max 5000). Vitamin K: IV slowly over 20–30 min; avoid SC (erratic) and IM.</div>
   <h4>Target INR</h4><ul class="it">
@@ -1949,22 +2013,8 @@ function render(){
   ${li('dot','2.5–3.5 (3.0): mechanical mitral/tricuspid valve; mechanical AVR with risk factor (AF, prior TE, LV dysfunction, hypercoagulable) or older-generation valve.','ACC/AHA 2020 VHD')}
   ${li('dot','1.5–2.0: On-X AVR after 3 months, with aspirin 75–100 mg (COR 2b).')}
   </ul>
-  <h4>References</h4><ol class="refs">
-  <li>Holbrook A, et al. Evidence-based management of anticoagulant therapy. ACCP 9th ed. <i>Chest</i> 2012;141(2 Suppl):e152S–e184S.</li>
-  <li>Witt DM, et al. ASH 2018 guidelines for management of VTE: optimal management of anticoagulation therapy. <i>Blood Adv</i> 2018;2:3257–91.</li>
-  <li>Tomaselli GF, et al. 2020 ACC Expert Consensus Decision Pathway on management of bleeding in patients on oral anticoagulants. <i>JACC</i> 2020;76:594–622.</li>
-  <li>Greenberg SM, et al. 2022 AHA/ASA guideline for the management of spontaneous intracerebral haemorrhage. <i>Stroke</i> 2022;53:e282–e361. · Frontera JA, et al. NCS/SCCM reversal of antithrombotics in ICH. <i>Neurocrit Care</i> 2016;24:6–46.</li>
-  <li>Douketis JD, et al. Perioperative management of antithrombotic therapy: ACCP guideline. <i>Chest</i> 2022;162:e207–e243.</li>
-  <li>Doherty JU, et al. 2017 ACC ECDP for periprocedural management of anticoagulation in nonvalvular AF. <i>JACC</i> 2017;69:871–98.</li>
-  <li>Otto CM, et al. 2020 ACC/AHA guideline for valvular heart disease. <i>Circulation</i> 2021;143:e72–e227.</li>
-  <li>Crowther MA, et al. A randomized trial comparing 5-mg and 10-mg warfarin loading doses. <i>Arch Intern Med</i> 1999;159:46–8.</li>
-  <li>Heart Association of Thailand. Thai guideline on warfarin use (แนวทางการใช้ยาวาร์ฟาริน). · Joglar JA, et al. 2023 ACC/AHA/ACCP/HRS AF guideline. <i>Circulation</i> 2024;149:e1–e156.</li>
-  <li>Kcentra® (4F-PCC) prescribing information — INR/weight-based dosing.</li>
-  <li>UW Health. Warfarin Management — Adult — Inpatient Consensus Care Guideline, 2021 ("rules of thumb": INR rise &gt; 0.5 → consider decreasing; ≥ 1 → consider holding one dose).</li>
-  <li>Schulman S, et al. Clinical factors influencing the sensitivity to warfarin when restarted after surgery. <i>J Intern Med</i> 2008;263(4).</li>
-  <li>Schulman S, et al. Loading dose vs. maintenance dose of warfarin for reinitiation after invasive procedures: a randomized trial. <i>J Thromb Haemost</i> 2014.</li>
-  </ol>`;
-  body+=sec('r','R','Quick reference — stop · vitamin K · PCC · FFP','Thresholds at a glance + target INR + sources',q);
+  <p class="hint">Numbers refer to the References list at the bottom of the page.</p>`;
+  body+=sec('r','R','Quick reference — stop · vitamin K · PCC · FFP','Thresholds at a glance + target INR',q);
 
   /* ===== assemble ===== */
   const head=`<div class="plan-head"><h2>Plan · ${setName} · ${sitName}</h2><button type="button" class="btn" id="copyBtn">Copy note</button><button type="button" class="btn" onclick="window.print()">Print</button></div>`;
@@ -2650,6 +2700,7 @@ const FOOD_VK=[
   {en:'Spring onion',th:'ต้นหอม',v:207,r:1,id:170005,pr:1},
   {en:'Soybean oil',th:'น้ำมันถั่วเหลือง',v:183.9,r:1,id:171411},
   {en:'Brussels sprouts',th:'กะหล่ำดาว',v:177,r:1,id:170383},
+  {en:'Colubrina asiatica',th:'ผักคันทรง',v:147,r:2},
   {en:'Green leaf lettuce',th:'ผักกาดหอม',v:126.3,r:1,id:169249,pr:1},
   {en:'Romaine lettuce',th:'ผักกาดคอส',v:102.5,r:1,id:169247},
   {en:'Broccoli',th:'บรอกโคลี',v:101.6,r:1,id:170379,pr:1},
@@ -2764,12 +2815,24 @@ function foodPrintHtml(){
     +`<div class="fp-refs">${L('Sources','แหล่งอ้างอิง')}: USDA FoodData Central SR Legacy; Rodseeda &amp; Chansamut, J Adv Pharm Technol Res 2026; CHEST 2012 (Ageno et al.) Table 1; Thai HA 2010 guideline pp. 21–24; FDA warfarin label; Poowaruttanawiwit et al., Thai J Pharm Pract 2022; MedlinePlus “Taking warfarin” 2025.</div>`;
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-food]'))openIxc('food');});
-/* guideline references, moved from under the title to the bottom of the page */
+/* page references: closed by default, grouped, numbered straight through, each with its link and what it is used for */
 function renderPgRefs(){
-  $('pgRefs').innerHTML=`<b>${L('References','เอกสารอ้างอิง')}:</b> CHEST 2012/2022 · ASH 2018 · ACC 2020 · AHA/ASA 2022 · ${L('Thai warfarin nomogram','ตารางปรับขนาดยาวาร์ฟาริน')}: Thai HA 2010 · TTR: ESC 2024, NICE NG196 · ${L('Drug and food interactions: CHEST 2012 Table 1, FDA warfarin label §7, Thai HA 2010 pp. 21–24; dose percentages are empiric (only amiodarone has an official figure)','ปฏิกิริยาระหว่างยาและอาหาร: CHEST 2012 ตารางที่ 1, ฉลากยาวาร์ฟารินของ FDA ข้อ 7, แนวทางไทย 2010 หน้า 21–24; ค่าร้อยละการปรับยาเป็นค่าประมาณจากประสบการณ์ (มีเฉพาะอะมิโอดาโรนที่มีตัวเลขทางการ)')} · ${L('Food sources: see','แหล่งข้อมูลอาหาร: ดูที่')} <a href="#" data-food>${L('Foods &amp; INR','อาหารกับ INR')}</a>.`;
+  const open=!!document.querySelector('#pgRefs details[open]');
+  const link=u=>(Array.isArray(u)?u:[u]).map(x=>{const [name,v]=Array.isArray(x)?x:['',x];if(!v)return '';const h=v.startsWith('http')?v:'https://doi.org/'+v;return ` <a href="${h}" target="_blank" rel="noopener noreferrer">${name||h}</a>`;}).join('');
+  const doiIn=t=>{const i=t.indexOf('doi:');return i<0?'':t.slice(i+4).split(' ')[0];};
+  const noDoi=t=>{const d=doiIn(t);return d?t.replace(' doi:'+d,''):t;};
+  const groups=PREF.map(([en,th,l])=>[en,th,l.map(([k,c,u,ue,ut])=>[c,u,ue,ut])])
+    .concat(PREF_FOOD.map(([en,th,l])=>[en,th,l.map(([i,ue,ut,more=[]])=>[noDoi(FOOD_REFS[i]),[doiIn(FOOD_REFS[i]),...more],ue,ut])]));
+  let n=0;
+  const body=groups.map(([en,th,l])=>`<h3>${L(en,th)} <span>(${l.length})</span></h3><ol>`
+    +l.map(([c,u,ue,ut])=>`<li><i>${++n}.</i><span>${c}${link(u)}<small><b>${L('Used for','ใช้สำหรับ')}:</b> ${L(ue,ut)}</small></span></li>`).join('')+'</ol>').join('');
+  $('pgRefs').innerHTML=`<details${open?' open':''}><summary>${L('References','เอกสารอ้างอิง')} <span>(${n})</span><em aria-hidden="true">▾</em></summary><div class="pr-body">${body}<p>${L('Without an external reference: the percentage dose changes for interacting drugs are empiric (only amiodarone has an official figure), and notes marked “Teaching note” are the author’s.','ส่วนที่ไม่มีเอกสารอ้างอิงภายนอก: ค่าร้อยละการปรับยาเมื่อมีปฏิกิริยาระหว่างยาเป็นค่าประมาณจากประสบการณ์ (มีเฉพาะอะมิโอดาโรนที่มีตัวเลขทางการ) และข้อความที่ระบุ “Teaching note” เป็นของผู้จัดทำ')}</p></div></details>`;
 }
 renderPgRefs();
-$('pgRefs').addEventListener('click',e=>{if(e.target.closest('a[data-food]'))e.preventDefault();});
+/* a printed Detailed plan keeps its numbered sources */
+let prWas=null;
+addEventListener('beforeprint',()=>{const d=document.querySelector('#pgRefs details');if(d&&!document.body.classList.contains('sm-print')){prWas=d.open;d.open=true;}});
+addEventListener('afterprint',()=>{const d=document.querySelector('#pgRefs details');if(d&&prWas!=null){d.open=prWas;prWas=null;}});
 
 /* ---------- drug interaction checker ----------
    Rows, direction and clinical note come from IX. IXC_MECH holds only mechanisms backed by the FDA warfarin label
@@ -2951,7 +3014,7 @@ $('infoModal').addEventListener('click',e=>{if(e.target.id==='infoModal'||e.targ
 
 /* changelog */
 const changelogData=[
-  {version:'v1.19.0',date:'December 7, 2026',features:['Simple view: a “Bleeding now?” switch (No / Minor / Serious). Serious bleeding hides the weekly schedule and shows the Thai guideline steps; minor bleeding warns and blocks a dose increase. Detailed view picks up the bleed when you switch.','Detailed view audit: Auto-read now asks you to confirm a bleed, a procedure or a newly started drug before the plan changes; negated, allergy and past-history mentions are ignored; a target INR range is no longer read as today’s INR; each new note clears what the previous one filled in.','Dosing fixes: bridging day −1 is half the daily dose when CrCl < 30; no dose increase for an inducer while the INR is high (or decrease while low); emergency surgery follows the PCC stock; INR ≥ 9 now gets oral vitamin K as in the Thai guideline and the Simple view; fewer false drug matches (inh, ensure, ASA class).','The Interactions box now stays put when you change filter; the list scrolls inside it with the search and filters pinned on top.','The Simple / Detailed switch now flows from one side to the other like liquid.','Smoother motion: pop-ups ease in and out, buttons respond when pressed and folding tabs slide. Turned off when your device asks for reduced motion.','Header buttons (version, donate, language, theme) now look like the Bronchodilator guide’s round pills.','Interactions: each column has foldable Drugs and Foods &amp; herbs tabs with counts, closed until tapped (they open on search), plus Expand all.','Interactions: now lists every drug, food and herb named in CHEST 2012 Table 1, the FDA warfarin label and Thai HA 2010, each with its sources and level of evidence, plus a “No meaningful effect” group. The Detailed view’s medication reader also flags these (monitor only).','Audited against the sources: methimazole / PTU now “either direction” (their labels say warfarin activity may increase); corticosteroid, dronedarone and statin notes corrected.','Interactions: each column is sorted alphabetically, drugs first and then foods.','Interactions: drugs and foods are now in one searchable pop-up, split into Increased INR and Decreased INR (plus either direction, bleeding risk and effect not known). Drugs are indigo with a pill, foods and herbs green with a leaf, matching the colour of their filter buttons. Tabs: All, Drugs, Foods &amp; herbs and the vitamin K table. Hover, tap or long-press for the mechanism, advice and evidence; where the sources give no mechanism it says so.'],bugs:[]},
+  {version:'v1.25.0',date:'December 7, 2026',features:['INR-rise rule: added the study behind the warning (Metersky 2016), one that found no extra bleeding after cardiac surgery (Olson 2019), and marked which parts are hospital practice with no study. The rule itself is unchanged.','INR 5–8.9 without bleeding now follows the Thai guideline in the Detailed view: vitamin K₁ 1 mg orally (Table 3), or 1–2.5 mg orally with bleeding risk (p. 20–21). CHEST 2012 and ASH 2018, which do not advise routine vitamin K, are shown as the differing view.','Checked against full texts: restart after a GI bleed no longer gives unsupported day ranges; INR target after ICH reversal is below 1.4; vitamin K in non-major bleeding is marked as clinical judgement; the starting-dose table cites Crowther 1997.','Restart after intracranial haemorrhage now follows AHA/ASA 2022: about 7–8 weeks may be considered in AF (was “4–8 weeks”); early resumption for a mechanical valve, without the former “1–2 weeks”.','Reference audit: two wrong citations corrected (the AF guideline now sits on the major bleeding row, not INR 9; VTE overlap now cites the CHEST 2012 VTE chapter, not ASH 2018), more links added, and phak khan song (Colubrina asiatica, 147 µg/100 g) added to the vitamin K table.','References at the bottom of the page now look like the Bronchodilator guide: one folded list, grouped and numbered, with links and what each source is used for. The quick reference table uses the same numbers.','Shorter subtitle under the title.','Simple view: a “Bleeding now?” switch (No / Minor / Serious). Serious bleeding hides the weekly schedule and shows the Thai guideline steps; minor bleeding warns and blocks a dose increase. Detailed view picks up the bleed when you switch.','Detailed view audit: Auto-read now asks you to confirm a bleed, a procedure or a newly started drug before the plan changes; negated, allergy and past-history mentions are ignored; a target INR range is no longer read as today’s INR; each new note clears what the previous one filled in.','Dosing fixes: bridging day −1 is half the daily dose when CrCl < 30; no dose increase for an inducer while the INR is high (or decrease while low); emergency surgery follows the PCC stock; INR ≥ 9 now gets oral vitamin K as in the Thai guideline and the Simple view; fewer false drug matches (inh, ensure, ASA class).','The Interactions box now stays put when you change filter; the list scrolls inside it with the search and filters pinned on top.','The Simple / Detailed switch now flows from one side to the other like liquid.','Smoother motion: pop-ups ease in and out, buttons respond when pressed and folding tabs slide. Turned off when your device asks for reduced motion.','Header buttons (version, donate, language, theme) now look like the Bronchodilator guide’s round pills.','Interactions: each column has foldable Drugs and Foods &amp; herbs tabs with counts, closed until tapped (they open on search), plus Expand all.','Interactions: now lists every drug, food and herb named in CHEST 2012 Table 1, the FDA warfarin label and Thai HA 2010, each with its sources and level of evidence, plus a “No meaningful effect” group. The Detailed view’s medication reader also flags these (monitor only).','Audited against the sources: methimazole / PTU now “either direction” (their labels say warfarin activity may increase); corticosteroid, dronedarone and statin notes corrected.','Interactions: each column is sorted alphabetically, drugs first and then foods.','Interactions: drugs and foods are now in one searchable pop-up, split into Increased INR and Decreased INR (plus either direction, bleeding risk and effect not known). Drugs are indigo with a pill, foods and herbs green with a leaf, matching the colour of their filter buttons. Tabs: All, Drugs, Foods &amp; herbs and the vitamin K table. Hover, tap or long-press for the mechanism, advice and evidence; where the sources give no mechanism it says so.'],bugs:[]},
   {version:'v1.12.2',date:'November 11, 2026',features:[],bugs:['Printed sheet: the “No measured value yet” line under the vegetable list was confusing; those four vegetables (holy basil, ivy gourd leaves, wild betel leaves, water spinach) are now listed by name with the others.']},
   {version:'v1.12.1',date:'November 6, 2026',features:['Foods &amp; INR: the Thai guideline’s “also avoid” items were checked against PubMed and CHEST. Green tea in large amounts, coenzyme Q10 and chlorella now sit under “May lower the INR” and high-dose steroids under “May raise the INR”, each with its evidence level and reference. Vegetable-extract tablets, chlorophyll tablets and alfalfa have no INR report, so they stay in a small “effect not known” box.'],bugs:['Printed patient sheet: the Thai guideline’s “Also avoid” list was shown under “May RAISE the INR”, and vitamin K was in it. That list now has its own box under the two columns (the guideline does not say which way they move the INR), and vitamin K products, including high-dose vitamin K, are in “May LOWER the INR”.']},
   {version:'v1.12.0',date:'November 5, 2026',features:['Donate button (heart) beside the language switch opens the PromptPay QR code for supporting the guide, with the same wording as the Bronchodilator guide; the QR stays on a white card in dark mode so it scans.','Look matched to the Bronchodilator guide: large bold title with a byline and a “Decision support only: read the disclaimer” link (opens the disclaimer), version, donate, language and sun/moon buttons as small round pills at the top right, coloured tool buttons (Simple / Detailed, Foods &amp; INR, Collapse all, New case) underneath, and the same slate and indigo colours in light and dark mode.','Interactions checked against the Thai oral anticoagulant guideline (Thai HA 2010, pp. 21–24), CHEST 2012 Table 1 and the FDA warfarin label; the sources are now listed at the bottom of the page. New interaction rows (monitor only — no dose percentage, because no official source gives one): propafenone, propranolol, diltiazem, ritonavir, isoniazid and proton-pump inhibitors.','Foods &amp; INR: added Ginkgo biloba and vitamin E (may raise bleeding risk), vitamin K products such as Glakay® (may lower the INR), and a “Also avoid” list from the Thai guideline (vegetable-extract and chlorophyll tablets, alfalfa, green tea, high-dose vitamin K, coenzyme Q10, steroids including ยาลูกกลอน) — on the printed patient sheet too. Cranberry is now labelled “Thai review; not in CHEST”.'],bugs:['Cimetidine row said the omeprazole effect is minor; no official source says so (Thai HA 2010 and CHEST list PPIs as raising the INR, the FDA label lists omeprazole as an inducer), so the line was replaced. Corticosteroids were shown as ↑INR only; they are now “variable” (the FDA label lists prednisone as an inducer).']},
